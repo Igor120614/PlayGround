@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Fire Rescue 3D</title>
+  <style>
+    *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#10131a;font-family:Inter,Segoe UI,sans-serif;color:white;touch-action:none}
+    canvas{display:block;width:100%;height:100%}.hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:flex-start}.brand{background:rgba(8,12,20,.78);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;backdrop-filter:blur(8px)}.brand b{color:#ffb21c}.mission{min-width:210px;background:rgba(8,12,20,.78);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 14px}.mission-title{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#9eaabd}.bar{height:8px;background:#28303d;border-radius:99px;overflow:hidden;margin-top:7px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#ffce44,#ff8a00)}
+    .crosshair{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;opacity:.9}.crosshair:before,.crosshair:after{content:"";position:absolute;background:white;border-radius:2px;box-shadow:0 0 5px #000}.crosshair:before{width:22px;height:2px;top:10px}.crosshair:after{width:2px;height:22px;left:10px}.crosshair.hit:before,.crosshair.hit:after{background:#73eaff}
+    .bottom{position:absolute;left:18px;right:18px;bottom:18px;display:flex;justify-content:space-between;align-items:flex-end}.controls{background:rgba(8,12,20,.72);border:1px solid rgba(255,255,255,.11);border-radius:12px;padding:9px 12px;font-size:12px;color:#bdc6d4}.controls span{color:white;font-weight:bold}.action{pointer-events:auto;border:0;border-radius:18px;width:86px;height:86px;color:white;font-weight:900;background:linear-gradient(145deg,#2787ff,#1550bb);border:3px solid rgba(255,255,255,.45);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:15px}.action:active{transform:scale(.94)}
+    #start,#win{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 60%,rgba(80,38,18,.35),rgba(5,8,13,.94));pointer-events:auto}.panel{text-align:center;width:min(520px,calc(100% - 32px));border:1px solid rgba(255,255,255,.14);background:rgba(10,14,22,.88);border-radius:24px;padding:28px;box-shadow:0 20px 70px rgba(0,0,0,.5)}.panel h1{font-size:44px;margin:0 0 8px}.panel h1 span{color:#ffad24}.panel p{color:#b7c0cf;line-height:1.55}.play{border:0;border-radius:12px;padding:14px 28px;font-size:17px;font-weight:800;color:white;background:linear-gradient(135deg,#ff9e18,#e64b20);cursor:pointer}.hidden{display:none!important}.status{position:absolute;left:50%;bottom:125px;transform:translateX(-50%);padding:8px 12px;border-radius:99px;background:rgba(5,8,13,.78);font-size:13px;opacity:0;transition:.2s}.status.show{opacity:1}
+    .joystick{display:none;position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);pointer-events:auto}.stick{position:absolute;width:52px;height:52px;border-radius:50%;left:34px;top:34px;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.5)}
+    @media(max-width:700px){.top{top:8px;left:8px;right:8px}.brand{padding:8px 10px}.brand div{display:none}.mission{min-width:170px}.controls{display:none}.joystick{display:block}.bottom{bottom:18px}.action{width:78px;height:78px}.panel h1{font-size:34px}}
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="top"><div class="brand"><b>FIRE RESCUE</b><div>СЕКТОР 2-Б</div></div><div class="mission"><div class="mission-title">Рятувальна операція</div><div id="task">Погаси вогонь: 0%</div><div class="bar"><div class="fill" id="progress"></div></div></div></div>
+    <div class="crosshair" id="crosshair"></div><div class="status" id="status"></div>
+    <div class="bottom"><div class="controls">WASD — рух &nbsp; <span>SHIFT</span> — біг &nbsp; <span>ЛКМ</span> — шланг</div><button class="action" id="hose">ШЛАНГ</button></div>
+    <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+  </div>
+  <div id="start"><div class="panel"><h1>ПОЖЕЖА <span>24</span></h1><p>Будинок охопив вогонь! Заглуши всі осередки на обох поверхах і врятуй мешканців.</p><button class="play" id="play">РОЗПОЧАТИ</button></div></div>
+  <div id="win" class="hidden"><div class="panel"><h1>СПРАВУ <span>ЗАКРИТО</span></h1><p id="wintext">Вогонь ліквідовано.</p><button class="play" id="again">ГРАТИ ЗНОВУ</button></div></div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
