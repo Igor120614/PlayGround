@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>EMBER HOUSE</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Ігрове поле Ember House"></canvas>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><span></span></div>
+      <div>
+        <strong>EMBER</strong><small>HOUSE</small>
+      </div>
+    </div>
+
+    <div class="mission">
+      <div class="mission-label">Завдання</div>
+      <div class="mission-track"><div id="missionFill"></div></div>
+      <div id="missionText">ПІДПАЛИ 0 / 8 ВУЗЛІВ</div>
+    </div>
+
+    <button id="soundBtn" class="icon-button" aria-label="Звук">♪</button>
+  </header>
+
+  <aside class="left-panel">
+    <div class="panel-label">РОБОЧИЙ АРСЕНАЛ</div>
+    <button class="tool selected" data-tool="ember" aria-label="Іскра">
+      <div class="tool-icon ember-icon">◆</div>
+      <div><b>ІСКРА</b><span>Розпалахуй вогонь</span></div>
+      <kbd>1</kbd>
+    </button>
+    <button class="tool" data-tool="foam" aria-label="Пінна гармата">
+      <div class="tool-icon foam-icon">●</div>
+      <div><b>ПІНА</b><span>Зупини вогонь</span></div>
+      <kbd>2</kbd>
+    </button>
+  </aside>
+
+  <section id="startScreen" class="start-screen">
+    <div class="eyebrow">НОЧНА ОПЕРАЦІЯ · 014</div>
+    <h1><span>ОСТАННЯ</span><br>ІСКРА</h1>
+    <p>Підпали всі вузли будинку — і спостерігай за вогненним ланцюговим ефектом.</p>
+    <button id="startBtn" class="start-button"><span>РОЗПОЧАТИ</span><b>→</b></button>
+  </section>
+
+  <section id="endScreen" class="end-screen hidden">
+    <div class="eyebrow">БУДИНОК ЗНИЩЕНО</div>
+    <h2>ПОЖЕЖА<br><span>ЗАКІНЧЕНА</span></h2>
+    <div class="score-row"><span>ЧАС</span><b id="finalTime">00:00</b></div>
+    <button id="restartBtn" class="start-button"><span>ЩЕ РАЗ</span><b>↻</b></button>
+  </section>
+
+  <div id="hint" class="hint">КЛІКАЙ ПО ЧЕРВОНИХ ВУЗЛАХ</div>
+  <div id="time" class="time">00:00</div>
+
+  <script src="game.js"></script>
+</body>
+</html>
