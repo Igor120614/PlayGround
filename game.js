@@ -14,7 +14,10 @@ let progress=0, mouse={x:-100,y:-100}, shake=0;
 const nodes = [
   [-.34,.22],[-.14,.24],[.08,.18],[.31,.25],
   [-.31,-.06],[-.08,-.14],[.14,-.08],[.34,-.11]
-].map(v=>({rx:v[0],ry:v[1],lit:false,heat:0,progress:0}));
+].map(v=>({rx:v[0],ry:v[1],lit:false,heat:0,progress:0,neighbors:[]}));
+
+// Neighbor graph makes fire spread gradually from ignited points.
+nodes.forEach((a,i)=>{nodes.forEach((b,j)=>{if(i!==j && Math.hypot(a.rx-b.rx,a.ry-b.ry)<.27)a.neighbors.push(j)})});
 
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2);
@@ -40,24 +43,26 @@ function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill(
 
 function drawBackground(t){
   const sky=ctx.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,'#ebe1cf'); sky.addColorStop(.62,'#d8cbb1'); sky.addColorStop(1,'#aa9d82');
+  sky.addColorStop(0,'#b9c0ba'); sky.addColorStop(.62,'#d8cfbb'); sky.addColorStop(1,'#9b9278');
   ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
 
-  ctx.fillStyle='rgba(87,92,82,.16)';
+  ctx.fillStyle='rgba(76,81,73,.12)';
   for(let i=0;i<7;i++){
     const x=((i*230+t*.003)% (W+300))-150;
     ctx.beginPath();ctx.ellipse(x,H*.30+(i%3)*20,140,28,0,0,Math.PI*2);ctx.fill();
   }
 
-  ctx.fillStyle='#807b68';
-  ctx.beginPath();ctx.moveTo(0,H*.69);
-  for(let i=0;i<=12;i++){const x=i*W/12;ctx.lineTo(x,H*.69-Math.sin(i*1.7)*28-(i%3)*8)}
-  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
-
-  ctx.fillStyle='rgba(63,68,61,.22)';
-  ctx.fillRect(0,H*.72,W,H*.28);
-  ctx.fillStyle='rgba(220,210,185,.38)';
-  ctx.fillRect(0,H*.70,W,2);
+  // 3D ground plane with a subtle perspective grid.
+  const horizon=H*.68;
+  ctx.fillStyle='#777b6d';ctx.fillRect(0,horizon,W,H-horizon);
+  ctx.strokeStyle='rgba(225,218,194,.18)';ctx.lineWidth=1;
+  for(let i=0;i<14;i++){
+    const p=i/13, y=horizon+Math.pow(p,1.55)*(H-horizon);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+  }
+  for(let i=-8;i<=8;i++){
+    ctx.beginPath();ctx.moveTo(W*.5+i*18,horizon);ctx.lineTo(W*.5+i*W*.09,H);ctx.stroke();
+  }
 }
 
 function drawHouse(t){
@@ -65,25 +70,30 @@ function drawHouse(t){
   ctx.save();
   if(shake>0){ctx.translate((Math.random-.5)*shake,(Math.random-.5)*shake);shake*=.88}
 
-  // wall shadow and structure
-  ctx.fillStyle='rgba(25,27,25,.16)';ctx.fillRect(r.x+14,r.y+r.h*.22+10,r.w,r.h*.78);
-  ctx.fillStyle='#6d685a';ctx.fillRect(r.x,r.y+r.h*.22,r.w,r.h*.78);
+  // Ground shadow and 3D side extrusion.
+  ctx.fillStyle='rgba(25,27,25,.24)';ctx.beginPath();ctx.ellipse(r.x+r.w*.52,r.y+r.h*.99,r.w*.58,r.h*.10,-.08,0,7);ctx.fill();
+  ctx.fillStyle='#59584f';ctx.beginPath();ctx.moveTo(r.x+r.w,r.y+r.h*.26);ctx.lineTo(r.x+r.w*1.10,r.y+r.h*.34);ctx.lineTo(r.x+r.w*1.10,r.y+r.h);ctx.lineTo(r.x+r.w,r.y+r.h*.93);ctx.closePath();ctx.fill();
 
-  // roof
-  ctx.fillStyle='#262827';
-  ctx.beginPath();ctx.moveTo(r.x-r.w*.08,r.y+r.h*.28);ctx.lineTo(r.x+r.w*.5,r.y-r.h*.12);ctx.lineTo(r.x+r.w*1.08,r.y+r.h*.28);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='rgba(238,226,198,.16)';ctx.lineWidth=3;
-  for(let i=-2;i<8;i++){ctx.beginPath();ctx.moveTo(r.x+i*n,r.y+r.h*.22);ctx.lineTo(r.x+r.w*.5,r.y-r.h*.10+(i%3)*2);ctx.stroke()}
+  // Front wall.
+  ctx.fillStyle='#777764';ctx.fillRect(r.x,r.y+r.h*.26,r.w,r.h*.67);
+  ctx.fillStyle='rgba(237,226,198,.13)';
+  for(let y=r.y+r.h*.28;y<r.y+r.h*.93;y+=n*.72)ctx.fillRect(r.x,y,r.w,2);
 
-  // siding
-  ctx.fillStyle='rgba(232,218,187,.13)';
-  for(let y=r.y+r.h*.28;y<r.y+r.h;y+=n*.72)ctx.fillRect(r.x,y,r.w,2);
+  // Perspective roof and side plane.
+  ctx.fillStyle='#302f2b';
+  ctx.beginPath();ctx.moveTo(r.x-r.w*.08,r.y+r.h*.28);ctx.lineTo(r.x+r.w*.50,r.y-r.h*.12);ctx.lineTo(r.x+r.w*1.08,r.y+r.h*.28);ctx.lineTo(r.x+r.w,r.y+r.h*.38);ctx.lineTo(r.x+r.w*.50,r.y+r.h*.02);ctx.lineTo(r.x,r.y+r.h*.38);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#242522';
+  ctx.beginPath();ctx.moveTo(r.x+r.w*1.08,r.y+r.h*.28);ctx.lineTo(r.x+r.w*1.18,r.y+r.h*.34);ctx.lineTo(r.x+r.w*1.10,r.y+r.h*.38);ctx.lineTo(r.x+r.w,r.y+r.h*.38);ctx.closePath();ctx.fill();
 
-  // windows and door
+  ctx.strokeStyle='rgba(238,226,198,.13)';ctx.lineWidth=2;
+  for(let i=-2;i<8;i++){ctx.beginPath();ctx.moveTo(r.x+i*n,r.y+r.h*.29);ctx.lineTo(r.x+r.w*.50,r.y-r.h*.10+(i%3)*2);ctx.stroke()}
+
+  // Windows and door gain depth with offset frames.
   ctx.fillStyle='#252827';
   ctx.fillRect(r.x+r.w*.12,r.y+r.h*.42,r.w*.17,r.h*.23);
   ctx.fillRect(r.x+r.w*.71,r.y+r.h*.42,r.w*.17,r.h*.23);
   ctx.fillRect(r.x+r.w*.43,r.y+r.h*.46,r.w*.16,r.h*.54);
+  ctx.fillStyle='#35362f';ctx.fillRect(r.x+r.w*.135,r.y+r.h*.435,r.w*.14,r.h*.02);
   ctx.fillStyle='#b89e73';ctx.fillRect(r.x+r.w*.455,r.y+r.h*.48,r.w*.11,r.h*.06);
 
   // chimney
@@ -131,10 +141,30 @@ function drawParticles(){
   ctx.globalAlpha=1;
 }
 
+let spreadClock=0;
 function loop(t){
   if(active&&!ended){elapsed=(performance.now()-startTime)/1000}
   drawBackground(t);drawHouse(t);updateParticles();drawParticles();
-  nodes.forEach(nod=>{if(nod.lit)nod.progress=Math.min(1,nod.progress+.0025)});
+  nodes.forEach(nod=>{if(nod.lit)nod.progress=Math.min(1,nod.progress+.0018)});
+
+  // Slow, local chain reaction: every few seconds, an adjacent node catches.
+  if(active&&!ended){
+    spreadClock+=1/60;
+    if(spreadClock>3.2){
+      spreadClock=0;
+      const lit=nodes.filter(n=>n.lit);
+      if(lit.length<nodes.length){
+        const source=lit[Math.floor(Math.random()*lit.length)];
+        const candidates=source.neighbors.map(i=>nodes[i]).filter(n=>!n.lit);
+        if(candidates.length){
+          const target=candidates[Math.floor(Math.random()*candidates.length)];
+          target.lit=true;target.progress=.05;target.heat=1;progress++;updateMission();shake=3;
+          const p=nodePos(target);burst(p.x,p.y);
+          if(progress===nodes.length)winSoon();
+        }
+      }
+    }
+  }
   timeEl.textContent=formatTime(elapsed);
   requestAnimationFrame(loop);
 }
