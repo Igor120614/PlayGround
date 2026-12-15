@@ -30,6 +30,17 @@
       position: absolute; right: 14px; top: 14px; background: rgba(8,12,20,.82);
       border-radius: 8px; padding: 8px 12px; color: #ffd700; z-index: 2;
     }
+    #buildPanel {
+      position: absolute; right: 12px; bottom: 12px; z-index: 3;
+      width: 280px; padding: 12px; border-radius: 10px;
+      background: rgba(8,12,20,.91); border: 1px solid rgba(255,215,0,.25);
+      backdrop-filter: blur(6px); font-size: 12px;
+    }
+    #buildPanel h3 { margin: 0 0 8px; color: #ffd700; font-size: 14px; }
+    #buildList { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    #buildList button { min-height: 46px; }
+    #viewControls { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:3; }
+    #viewControls button { width:42px; height:36px; font-size:16px; }
     #modal {
       display: none; position: fixed; inset: 0; z-index: 10;
       align-items: center; justify-content: center; background: rgba(0,0,0,.68);
@@ -39,7 +50,11 @@
     #modalCard h2 { color: #ffd700; }
     @media (max-width: 600px) {
       #ui { top: 8px; left: 8px; width: 260px; font-size: 12px; }
-      #phase { top: auto; right: 8px; bottom: 8px; }
+      #phase { top: 8px; right: 8px; }
+      #buildPanel { width: 220px; bottom: 52px; right: 8px; }
+      #buildList { grid-template-columns: 1fr; }
+      #viewControls { bottom: 8px; }
+      #log { max-height: 72px; }
     }
   </style>
 </head>
@@ -56,6 +71,14 @@
     <div id="log"></div>
   </div>
   <div id="phase">Жовтень 1917 · Оберіть наказ</div>
+  <div id="viewControls">
+    <button id="turnLeft" title="Повернути ліворуч">◀</button>
+    <button id="turnRight" title="Повернути праворуч">▶</button>
+  </div>
+  <div id="buildPanel">
+    <h3>Будівництво провінції</h3>
+    <div id="buildList"></div>
+  </div>
 
   <div id="modal">
     <div id="modalCard">
@@ -76,7 +99,7 @@
     scene.fog = new THREE.Fog(0x0a0a1a, 14, 28);
 
     const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
-    camera.position.set(0, 8, 10);
+    camera.position.set(0, 12, 16);
     camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -88,7 +111,7 @@
     scene.add(new THREE.AmbientLight(0x687080, 1.1));
 
     const province = new THREE.Mesh(
-      new THREE.BoxGeometry(6, 0.3, 4),
+      new THREE.BoxGeometry(16, 0.35, 11),
       new THREE.MeshStandardMaterial({ color: 0x3a6a3e, roughness: 0.9 })
     );
     province.position.y = 0;
@@ -97,8 +120,11 @@
     const cityMeshes = {};
     const cities = [
       { name: 'Київ', x: 0, z: 0, color: 0xffd700 },
-      { name: 'Полтава', x: 2, z: 1, color: 0x88aaff },
-      { name: 'Чернігів', x: -2, z: -1, color: 0x88aaff }
+      { name: 'Полтава', x: 5, z: 2, color: 0x88aaff },
+      { name: 'Чернігів', x: -5, z: -2, color: 0x88aaff },
+      { name: 'Біла Церква', x: -3.5, z: 3, color: 0x88aaff },
+      { name: 'Ніжин', x: 4.5, z: -3, color: 0x88aaff },
+      { name: 'Лубни', x: 6.5, z: 1.2, color: 0x88aaff }
     ];
     cities.forEach(c => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(.5,.8,.5), new THREE.MeshStandardMaterial({ color:c.color }));
@@ -116,10 +142,10 @@
     }
     scene.add(armyGroup);
 
-    const state = { turn:1, maxTurn:6, army:15, grain:50, stab:5, legit:4, central:3, log:['Губернія під тиском подій.'] };
+    const state = { turn:1, maxTurn:6, army:15, grain:50, stab:5, legit:4, central:3, buildings:[], log:['Губернія під тиском подій.'] };
 
     const el = id => document.getElementById(id);
-    const ui = { turn:el('turn'), army:el('army'), grain:el('grain'), stab:el('stab'), legit:el('legit'), central:el('central'), log:el('log'), actions:el('actions'), phase:el('phase') };
+    const ui = { turn:el('turn'), army:el('army'), grain:el('grain'), stab:el('stab'), legit:el('legit'), central:el('central'), log:el('log'), actions:el('actions'), phase:el('phase'), buildList:el('buildList') };
 
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
@@ -147,6 +173,41 @@
       ui.central.textContent = state.central;
       ui.log.innerHTML = state.log.map(t => `<div>• ${t}</div>`).join('');
       updateArmyVisual();
+      renderBuildList();
+    }
+
+    const buildings = [
+      { name:'Склад зерна', cost:12, color:0xd6b36a, effect:'+2 зерна щоходу', act(){ state.grain-=12; state.grain+=2; addLog('Зведено склад зерна.'); } },
+      { name:'Оборонний форт', cost:15, color:0x777788, effect:'+1 стабільності', act(){ state.grain-=15; state.stab+=1; state.army+=2; addLog('Зведено оборонний форт.'); } },
+      { name:'Рада громади', cost:10, color:0x5f8fc4, effect:'+1 легітимності', act(){ state.grain-=10; state.legit+=1; state.central+=1; addLog('Відкрито раду громади.'); } },
+      { name:'Військовий табір', cost:14, color:0xaa5544, effect:'+4 армії', act(){ state.grain-=14; state.army+=4; state.stab-=1; addLog('Установлено військовий табір.'); } }
+    ];
+
+    const buildingMeshes = [];
+
+    function renderBuildList() {
+      ui.buildList.innerHTML = '';
+      buildings.forEach((b, i) => {
+        const button = document.createElement('button');
+        button.textContent = `${b.name}\n${b.cost} зерна · ${b.effect}`;
+        button.disabled = state.grain < b.cost || state.turn > state.maxTurn;
+        button.onclick = () => {
+          b.act();
+          const x = -6 + (state.buildings.length % 4) * 4;
+          const z = -4 + Math.floor(state.buildings.length / 4) * 2.7;
+          const group = new THREE.Group();
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.4,.35,1.1), new THREE.MeshStandardMaterial({color:b.color}));
+          base.position.y=.18;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(.95,.8,4), new THREE.MeshStandardMaterial({color:0x8b3a32}));
+          roof.position.y=.85;
+          roof.rotation.y=Math.PI/4;
+          group.add(base,roof); group.position.set(x,.18,z);
+          scene.add(group); buildingMeshes.push(group);
+          state.buildings.push(b.name);
+          updateUI();
+        };
+        ui.buildList.appendChild(button);
+      });
     }
 
     const actions = [
@@ -185,6 +246,9 @@
       ];
       addLog(events[(state.turn-2)%events.length]);
 
+      if (state.buildings.includes('Склад зерна')) {
+        state.grain += 2 * state.buildings.filter(b => b === 'Склад зерна').length;
+      }
       if (state.grain < 0) { state.grain=0; state.stab-=2; addLog('Голодні запаси спричинили заворушення.'); }
       if (state.stab <= 0) addLog('Стабільність провінції критично низька!');
       updateUI();
@@ -206,9 +270,16 @@
 
     el('restart').onclick = () => location.reload();
 
+    let viewAngle = 0;
+    el('turnLeft').onclick = () => { viewAngle -= 0.22; };
+    el('turnRight').onclick = () => { viewAngle += 0.22; };
+
     function animate() {
       requestAnimationFrame(animate);
-      province.rotation.y += 0.0008;
+      camera.position.x = Math.sin(viewAngle) * 16;
+      camera.position.z = Math.cos(viewAngle) * 16;
+      camera.lookAt(0, 0, 0);
+      province.rotation.y += 0.0002;
       armyGroup.rotation.y = Math.sin(performance.now()*0.001)*0.08;
       renderer.render(scene,camera);
     }
