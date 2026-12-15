@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>УНР: Провінція (1917)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; font-family: sans-serif; background: #111; color: #eee; }
+    canvas { display: block; }
+    #ui {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(8, 12, 20, 0.88); padding: 14px; border-radius: 10px;
+      width: min(320px, calc(100vw - 24px)); font-size: 14px; line-height: 1.5;
+      border: 1px solid rgba(255, 215, 0, 0.25); backdrop-filter: blur(6px);
+      z-index: 2;
+    }
+    #ui h2 { margin: 0 0 8px; font-size: 16px; color: #ffd700; }
+    .stat { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,.06); }
+    #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
+    button {
+      padding: 8px 7px; background: #2a5c8a; color: #fff;
+      border: 1px solid #3e79a8; border-radius: 5px; cursor: pointer; font-size: 12px;
+    }
+    button:hover { background: #3a7cb8; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    #log { margin-top: 8px; font-size: 12px; color: #bbb; max-height: 110px; overflow-y: auto; }
+    #log div { margin: 2px 0; }
+    #phase {
+      position: absolute; right: 14px; top: 14px; background: rgba(8,12,20,.82);
+      border-radius: 8px; padding: 8px 12px; color: #ffd700; z-index: 2;
+    }
+    #modal {
+      display: none; position: fixed; inset: 0; z-index: 10;
+      align-items: center; justify-content: center; background: rgba(0,0,0,.68);
+    }
+    #modal.open { display: flex; }
+    #modalCard { width: min(420px, calc(100vw - 40px)); background: #151b27; border: 1px solid #ffd700; border-radius: 10px; padding: 22px; text-align: center; }
+    #modalCard h2 { color: #ffd700; }
+    @media (max-width: 600px) {
+      #ui { top: 8px; left: 8px; width: 260px; font-size: 12px; }
+      #phase { top: auto; right: 8px; bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <h2>Провінція: Київська губернія</h2>
+    <div class="stat"><span>Хід:</span><span id="turn">1 / 6</span></div>
+    <div class="stat"><span>Армія:</span><span id="army">15</span></div>
+    <div class="stat"><span>Зерно:</span><span id="grain">50</span></div>
+    <div class="stat"><span>Стабільність:</span><span id="stab">5</span></div>
+    <div class="stat"><span>Легітимність:</span><span id="legit">4</span></div>
+    <div class="stat"><span>Вплив Центральної Ради:</span><span id="central">3</span></div>
+    <div id="actions"></div>
+    <div id="log"></div>
+  </div>
+  <div id="phase">Жовтень 1917 · Оберіть наказ</div>
+
+  <div id="modal">
+    <div id="modalCard">
+      <h2 id="modalTitle"></h2>
+      <p id="modalText"></p>
+      <button id="restart">Грати знову</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a1a);
+    scene.fog = new THREE.Fog(0x0a0a1a, 14, 28);
+
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
+    camera.position.set(0, 8, 10);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.DirectionalLight(0xffffff, 1.5));
+    scene.add(new THREE.AmbientLight(0x687080, 1.1));
+
+    const province = new THREE.Mesh(
+      new THREE.BoxGeometry(6, 0.3, 4),
+      new THREE.MeshStandardMaterial({ color: 0x3a6a3e, roughness: 0.9 })
+    );
+    province.position.y = 0;
+    scene.add(province);
+
+    const cityMeshes = {};
+    const cities = [
+      { name: 'Київ', x: 0, z: 0, color: 0xffd700 },
+      { name: 'Полтава', x: 2, z: 1, color: 0x88aaff },
+      { name: 'Чернігів', x: -2, z: -1, color: 0x88aaff }
+    ];
+    cities.forEach(c => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(.5,.8,.5), new THREE.MeshStandardMaterial({ color:c.color }));
+      mesh.position.set(c.x,.55,c.z);
+      mesh.userData.city = c.name;
+      cityMeshes[c.name] = mesh;
+      scene.add(mesh);
+    });
+
+    const armyGroup = new THREE.Group();
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(.15,10,10), new THREE.MeshStandardMaterial({ color:0xcc3333 }));
+      s.position.set(-2+i, .4, 1.5);
+      armyGroup.add(s);
+    }
+    scene.add(armyGroup);
+
+    const state = { turn:1, maxTurn:6, army:15, grain:50, stab:5, legit:4, central:3, log:['Губернія під тиском подій.'] };
+
+    const el = id => document.getElementById(id);
+    const ui = { turn:el('turn'), army:el('army'), grain:el('grain'), stab:el('stab'), legit:el('legit'), central:el('central'), log:el('log'), actions:el('actions'), phase:el('phase') };
+
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+    function updateArmyVisual() {
+      const count = clamp(Math.ceil(state.army / 3), 0, 10);
+      while (armyGroup.children.length < count) {
+        const s = armyGroup.children.length ? armyGroup.children[0].clone() : new THREE.Mesh(new THREE.SphereGeometry(.15,10,10), new THREE.MeshStandardMaterial({ color:0xcc3333 }));
+        s.position.set(-2 + (armyGroup.children.length % 5), .4, 1.5);
+        armyGroup.add(s);
+      }
+      while (armyGroup.children.length > count) armyGroup.remove(armyGroup.children[armyGroup.children.length-1]);
+    }
+
+    function addLog(text) {
+      state.log.unshift(text);
+      state.log = state.log.slice(0, 6);
+    }
+
+    function updateUI() {
+      ui.turn.textContent = `${state.turn} / ${state.maxTurn}`;
+      ui.army.textContent = state.army;
+      ui.grain.textContent = state.grain;
+      ui.stab.textContent = state.stab;
+      ui.legit.textContent = state.legit;
+      ui.central.textContent = state.central;
+      ui.log.innerHTML = state.log.map(t => `<div>• ${t}</div>`).join('');
+      updateArmyVisual();
+    }
+
+    const actions = [
+      { name:'Набрати добровольців', act(){ if(state.grain>=8){state.grain-=8;state.army+=4;state.stab-=1;addLog('До війська долучилися добровольці.')}else addLog('Недостатньо зерна для набору.')} },
+      { name:'Зібрати податок', act(){ state.grain+=12; state.stab-=1; state.legit-=1; addLog('Податок зібрано, але наративи напружені.')} },
+      { name:'Підтримати Раду', act(){ state.central+=2; state.legit+=1; state.stab+=1; state.grain-=5; addLog('Провінція висловила лояльність Раді.')} },
+      { name:'Організувати зерно', act(){ state.grain+=8; state.stab+=1; state.legit+=1; addLog('Зерно розподілено серед громади.')} },
+      { name:'Захистити Київ', act(){ if(state.army>=5){state.army-=2;state.stab+=2;state.legit+=1;addLog('Київ укріплено за допомогою місцевих сил.')}else addLog('Армії недостатньо для оборони.')} },
+      { name:'Пропагандистська газета', act(){ if(state.grain>=4){state.grain-=4;state.legit+=2;state.central+=1;addLog('Газета поширює ідею незалежності.')}else addLog('Недостатньо зерна для друку.')} }
+    ];
+
+    function renderActions() {
+      ui.actions.innerHTML = '';
+      actions.forEach(a => {
+        const b = document.createElement('button');
+        b.textContent = a.name;
+        b.onclick = () => { if(state.turn<=state.maxTurn){ a.act(); endTurn(); } };
+        ui.actions.appendChild(b);
+      });
+    }
+
+    function endTurn() {
+      state.grain -= 3;
+      state.stab = clamp(state.stab, -10, 10);
+      state.legit = clamp(state.legit, -10, 10);
+      state.central = clamp(state.central, -10, 10);
+
+      if (state.turn >= state.maxTurn) { finish(); return; }
+      state.turn++;
+      const events = [
+        'На вокзалі з’явилися перші солдати Червоної гвардії.',
+        'Селяни вимагають чесного розподілу хліба.',
+        'Громадські збори обговорюють майбутній устрій.',
+        'До Києва йдуть звістки з фронту.',
+        'Частина гарнізону переходить під місцеве командування.'
+      ];
+      addLog(events[(state.turn-2)%events.length]);
+
+      if (state.grain < 0) { state.grain=0; state.stab-=2; addLog('Голодні запаси спричинили заворушення.'); }
+      if (state.stab <= 0) addLog('Стабільність провінції критично низька!');
+      updateUI();
+    }
+
+    function finish() {
+      const score = state.stab + state.legit + state.central;
+      let title, text;
+      if (score >= 19) { title='Самостійна провінція'; text=`Після шести ходів Київська губернія зберегла порядок і громади вірять у вашу владу. Підсумковий вплив: ${score}.`; }
+      else if (score >= 11) { title='Нерішучий компроміс'; text=`Вам вдалося пережити кризу, але майбутнє провінції залишається невизначеним. Підсумковий вплив: ${score}.`; }
+      else { title='Провінція в хаосі'; text=`Без стабільності та легітимності місцеве правління втратило контроль. Підсумковий вплив: ${score}.`; }
+      el('modalTitle').textContent=title;
+      el('modalText').textContent=text;
+      el('modal').classList.add('open');
+      [...ui.actions.querySelectorAll('button')].forEach(b=>b.disabled=true);
+      ui.phase.textContent='Кінець гри';
+      updateUI();
+    }
+
+    el('restart').onclick = () => location.reload();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      province.rotation.y += 0.0008;
+      armyGroup.rotation.y = Math.sin(performance.now()*0.001)*0.08;
+      renderer.render(scene,camera);
+    }
+
+    addLog('Гра почалась: революція наближається.');
+    renderActions();
+    updateUI();
+    animate();
+
+    addEventListener('resize', () => {
+      camera.aspect=innerWidth/innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth,innerHeight);
+    });
+  </script>
+</body>
+</html>
