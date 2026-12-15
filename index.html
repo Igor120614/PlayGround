@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#080c18" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='14' width='64' height='64' fill='%23080c18'/%3E%3Cpath d='M32 8l16 38-16-8-16 8z' fill='%2385efff'/%3E%3C/svg%3E" />
+  <title>Захар: Космічний патруль</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <canvas id="game" width="960" height="540" aria-label="Гра Захар: Космічний патруль"></canvas>
+
+    <section id="startScreen" class="overlay visible">
+      <div class="panel hero-panel">
+        <div class="eyebrow">КОСМІЧНИЙ ПАТРУЛЬ</div>
+        <h1>ЗАХАР</h1>
+        <p class="subtitle">Охороняй Сонячну систему</p>
+        <div class="rules">
+          <span><b>✦</b> Збирай кристали</span>
+          <span><b>◆</b> Уникай астероїдів</span>
+          <span><b>⚡</b> Тримай щит</span>
+        </div>
+        <button id="startBtn" class="primary">ПОЧАТИ МІСІЮ</button>
+      </div>
+    </section>
+
+    <section id="gameOverScreen" class="overlay">
+      <div class="panel result-panel">
+        <div id="resultBadge" class="eyebrow">МІСІЯ ЗАВЕРШЕНА</div>
+        <h2 id="resultTitle">ПОВЕРТАЄМОСЬ ДО БАЗИ</h2>
+        <div class="score-line"><span>Рахунок</span><strong id="finalScore">0</strong></div>
+        <button id="restartBtn" class="primary">ГРАТИ ЗНОВУ</button>
+      </div>
+    </section>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-card"><span>РАХУНОК</span><strong id="score">0000</strong></div>
+      <div class="hud-card shield-card"><span>ЩИТ</span><div class="shield-track"><i id="shieldBar"></i></div></div>
+      <button id="pauseBtn" class="icon-btn" aria-label="Пауза">Ⅱ</button>
+    </div>
+
+    <div id="pauseBadge" class="pause-badge">ПАУЗА</div>
+
+    <div id="touchControls" class="touch-controls">
+      <button id="leftBtn" aria-label="Вліво">←</button>
+      <button id="rightBtn" aria-label="Вправо">→</button>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
